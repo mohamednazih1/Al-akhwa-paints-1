@@ -34,6 +34,8 @@
         .sub-menu { background: #16213e; margin-top: 5px; border-radius: 8px; display: none; }
         .sub-menu.active { display: block; }
         .no-save { pointer-events: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+        
+        .admin-item { background: #f8fafc; padding: 12px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #e2e8f0; margin-bottom: 8px; }
     </style>
 </head>
 <body>
@@ -47,6 +49,10 @@
                 </div>
             </div>
             <div class="flex items-center gap-4">
+                <button onclick="openCustomerForm()" class="flex flex-col items-center text-gray-400 hover:text-yellow-500 transition">
+                    <i class="fas fa-user-circle text-xl"></i>
+                    <span class="text-[9px] font-bold">بياناتي</span>
+                </button>
                 <button onclick="openCart()" class="relative flex flex-col items-center text-gray-400 hover:text-yellow-500 transition">
                     <i class="fas fa-shopping-cart text-xl"></i>
                     <span id="cartCount" class="cart-badge">0</span>
@@ -115,7 +121,7 @@
         <div class="action-bar">
             <div class="flex items-center border rounded-xl overflow-hidden bg-gray-50">
                 <button onclick="changeModalQty(-1)" class="px-4 py-2 bg-gray-200 text-xl font-bold">-</button>
-                <span id="modalQty" class="px-6 font-black">1</span>
+                <span id="modalQty" class="px-6 font-black text-slate-800">1</span>
                 <button onclick="changeModalQty(1)" class="px-4 py-2 bg-gray-200 text-xl font-bold">+</button>
             </div>
             <button id="addToCartBtn" class="flex-1 bg-yellow-500 text-black font-black py-4 rounded-xl shadow-lg flex items-center justify-center gap-2">
@@ -133,9 +139,7 @@
             <input type="text" id="custName" placeholder="الاسم بالكامل" class="w-full bg-slate-800 border border-slate-700 p-4 rounded-xl text-white outline-none">
             <input type="tel" id="custPhone" placeholder="رقم الهاتف" class="w-full bg-slate-800 border border-slate-700 p-4 rounded-xl text-white outline-none">
             <textarea id="custAddress" placeholder="العنوان (المنطقة، الشارع، رقم العقار)" class="w-full bg-slate-800 border border-slate-700 p-4 rounded-xl text-white outline-none h-24"></textarea>
-            <button onclick="finalizeAndSend()" class="w-full bg-green-600 text-white py-4 rounded-xl font-black text-lg flex items-center justify-center gap-2">
-                <i class="fab fa-whatsapp text-xl"></i> إتمام وإرسال الطلب الآن
-            </button>
+            <button onclick="saveAndCloseForm()" class="w-full bg-green-600 text-white py-4 rounded-xl font-black text-lg">حفظ البيانات والمتابعة</button>
         </div>
     </div>
 
@@ -150,7 +154,7 @@
                 <span class="text-xl font-bold text-white italic">إجمالي الحساب:</span>
                 <span id="cartTotal" class="text-2xl font-black text-yellow-500">0 ج.م</span>
             </div>
-            <button onclick="openCustomerForm()" class="w-full bg-yellow-500 text-black py-5 rounded-2xl font-black text-xl flex items-center justify-center gap-3 shadow-xl">
+            <button onclick="checkDataAndSend()" class="w-full bg-yellow-500 text-black py-5 rounded-2xl font-black text-xl flex items-center justify-center gap-3 shadow-xl">
                 <i class="fas fa-paper-plane"></i> إرسال الطلب للمؤسسة
             </button>
         </div>
@@ -185,20 +189,26 @@
 
     <div id="adminPanel" class="fixed inset-0 bg-white text-black z-[12000] p-6 overflow-y-auto hidden">
         <div class="flex justify-between items-center mb-8 bg-blue-800 p-5 rounded-2xl text-white shadow-xl">
-            <h2 class="text-xl font-black italic">لوحة إضافة المنتجات والكرتلات</h2>
+            <h2 id="adminTitle" class="text-xl font-black italic">إضافة منتج جديد</h2>
             <button onclick="closeAdmin()" class="bg-white text-blue-800 px-6 py-2 rounded-xl font-bold">رجوع</button>
         </div>
         <div class="max-w-xl mx-auto space-y-4">
+            <input type="hidden" id="editId">
             <input type="text" id="pName" placeholder="اسم المنتج / الماركة" class="w-full p-4 border-2 rounded-xl outline-none">
             <textarea id="pDesc" placeholder="تفاصيل المنتج أو وصف الكرتلة" class="w-full p-4 border-2 rounded-xl h-32 outline-none"></textarea>
-            <input type="number" id="pPrice" placeholder="السعر (ضعه 0 إذا كانت كرتلة)" class="w-full p-4 border-2 rounded-xl outline-none">
+            <input type="number" id="pPrice" placeholder="السعر" class="w-full p-4 border-2 rounded-xl outline-none">
             <select id="pCat" onchange="checkCatForSub()" class="w-full p-4 border-2 rounded-xl outline-none"></select>
             <select id="pSubCat" class="w-full p-4 border-2 rounded-xl outline-none hidden"></select>
             <div class="bg-gray-100 p-4 rounded-xl">
-                <label class="block mb-2 font-bold">أضف صورة المنتج أو صورة الكرتلة (PDF/Image):</label>
+                <label class="block mb-2 font-bold">الصور (PDF/Image):</label>
                 <input type="file" id="pImgs" multiple accept="image/*,application/pdf" class="w-full outline-none">
+                <p id="editNote" class="text-blue-600 text-[10px] mt-1 hidden">* اترك الصور فارغة للحفاظ على الصور الحالية عند التعديل</p>
             </div>
-            <button onclick="saveToCloud()" class="w-full bg-blue-800 text-white py-5 rounded-xl font-black shadow-lg">حفظ ونشر في القسم المحدد</button>
+            <button id="mainAdminBtn" onclick="saveToCloud()" class="w-full bg-blue-800 text-white py-5 rounded-xl font-black shadow-lg">حفظ ونشر</button>
+            
+            <hr class="my-8">
+            <h3 class="font-black text-lg mb-4 italic text-blue-800">إدارة المنتجات المضافة (تعديل/حذف):</h3>
+            <div id="adminListContainer" class="space-y-2"></div>
         </div>
     </div>
 
@@ -222,13 +232,35 @@
 
         async function loadData() {
             const { data } = await client.from('products').select('*');
-            products = data || []; render();
+            products = data || []; render(); renderAdminList();
             const saved = JSON.parse(localStorage.getItem('customerInfo') || '{}');
             if(saved.name) {
                 document.getElementById('custName').value = saved.name;
                 document.getElementById('custPhone').value = saved.phone;
                 document.getElementById('custAddress').value = saved.address;
             }
+        }
+
+        // وظيفة فحص البيانات قبل الإرسال
+        function checkDataAndSend() {
+            const n = document.getElementById('custName').value;
+            const p = document.getElementById('custPhone').value;
+            const a = document.getElementById('custAddress').value;
+
+            if(!n || !p || !a) {
+                alert("برجاء تسجيل بياناتك لإرسال الطلبية");
+                openCustomerForm();
+            } else {
+                finalizeAndSend();
+            }
+        }
+
+        function saveAndCloseForm() {
+            const n = document.getElementById('custName').value, ph = document.getElementById('custPhone').value, ad = document.getElementById('custAddress').value;
+            if(!n || !ph || !ad) return alert("اكمل البيانات برجاء");
+            localStorage.setItem('customerInfo', JSON.stringify({name: n, phone: ph, address: ad}));
+            closeCustomerForm();
+            alert("تم حفظ البيانات بنجاح");
         }
 
         function render(filter = 'الكل', searchStr = '') {
@@ -255,74 +287,56 @@
             });
         }
 
-        function openProductDetails(id) {
-            const p = products.find(x => x.id == id); if(!p) return;
-            currentModalQty = 1;
-            document.getElementById('modalQty').innerText = currentModalQty;
-            document.getElementById('modalName').innerText = p.name;
-            document.getElementById('modalPrice').innerText = p.price;
-            document.getElementById('modalDesc').innerText = p.description || "";
-            document.getElementById('modalCat').innerText = p.cat;
-            document.getElementById('modalImageSlider').innerHTML = (p.images || []).map(img => `<img src="${img}" class="${p.cat === 'كرتلات الألوان' ? 'no-save' : ''}">`).join('');
-            
-            const brandSection = document.getElementById('brandSection');
-            if(p.cat === 'ألون كمبيوتر' || p.cat === 'كرتلات الألوان') brandSection.classList.remove('hidden');
-            else brandSection.classList.add('hidden');
-
-            const isChart = p.cat === 'كرتلات الألوان';
-            const actionArea = document.querySelector('.action-bar');
-            if(isChart) {
-                actionArea.style.display = 'none';
-            } else {
-                actionArea.style.display = 'flex';
-                document.getElementById('addToCartBtn').onclick = () => addToCart(p, currentModalQty);
-            }
-
-            document.getElementById('productDetailsModal').style.display = 'block';
-            document.body.style.overflow = 'hidden';
-        }
-
-        function addToCart(p, qty) {
-            const exist = cart.find(i => i.id === p.id);
-            if(exist) exist.qty += qty; else cart.push({...p, qty: qty});
-            updateCartUI(); closeProductDetails(); alert("تمت إضافة المنتج للسلة بنجاح");
-        }
-
-        function updateCartUI() {
-            document.getElementById('cartCount').innerText = cart.reduce((a,b) => a + b.qty, 0);
-            const container = document.getElementById('cartItems'); container.innerHTML = "";
-            let total = 0;
-            cart.forEach(item => {
-                total += (item.price * item.qty);
-                container.innerHTML += `<div class="flex gap-4 bg-slate-800 p-3 rounded-2xl border border-slate-700"><img src="${item.images[0]}" class="w-16 h-16 object-cover rounded-xl"><div class="flex-1"><h4 class="font-bold text-white text-[11px] italic">${item.name}</h4><div class="flex items-center gap-3 mt-2 text-xs"><button onclick="changeQty('${item.id}', -1)" class="bg-slate-700 px-2 rounded">-</button><span>${item.qty}</span><button onclick="changeQty('${item.id}', 1)" class="bg-slate-700 px-2 rounded">+</button><span class="text-yellow-500 mr-auto">${item.price * item.qty}ج</span></div></div></div>`;
+        function renderAdminList() {
+            const container = document.getElementById('adminListContainer'); container.innerHTML = "";
+            products.forEach(p => {
+                container.innerHTML += `
+                    <div class="admin-item">
+                        <div class="flex items-center gap-3">
+                            <img src="${p.images[0]}" class="w-10 h-10 object-cover rounded">
+                            <span class="text-xs font-bold text-slate-800">${p.name}</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="editMode('${p.id}')" class="bg-blue-600 text-white p-2 rounded text-xs"><i class="fas fa-edit"></i></button>
+                            <button onclick="deleteProduct('${p.id}')" class="bg-red-600 text-white p-2 rounded text-xs"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>`;
             });
-            document.getElementById('cartTotal').innerText = total + " ج.م";
         }
 
-        function finalizeAndSend() {
-            const n = document.getElementById('custName').value, ph = document.getElementById('custPhone').value, ad = document.getElementById('custAddress').value;
-            if(!n || !ph || !ad) return alert("يرجى كتابة كافة البيانات لإرسال طلبك");
-            localStorage.setItem('customerInfo', JSON.stringify({name: n, phone: ph, address: ad}));
-            let items = cart.map((i, idx) => `${idx+1}- ${i.name} [الكمية: ${i.qty}] = ${i.price * i.qty}ج`).join('\n');
-            let total = cart.reduce((a,b) => a + (b.price * b.qty), 0);
-            let msg = `*طلب شراء جديد - مؤسسة الأخوة*\n--------------------------\n*العميل:* ${n}\n*الهاتف:* ${ph}\n*العنوان:* ${ad}\n--------------------------\n*المنتجات:*\n${items}\n--------------------------\n*الإجمالي: ${total} ج.م*\n--------------------------\n*خدمة التوصيل السريع لـ: القاهرة، الجيزة، المقطم*`;
-            window.open(`https://wa.me/201029190615?text=${encodeURIComponent(msg)}`);
-            cart = []; updateCartUI(); closeCustomerForm(); closeCart();
+        function editMode(id) {
+            const p = products.find(x => x.id == id);
+            if(!p) return;
+            document.getElementById('editId').value = p.id;
+            document.getElementById('pName').value = p.name;
+            document.getElementById('pDesc').value = p.description;
+            document.getElementById('pPrice').value = p.price;
+            document.getElementById('pCat').value = p.cat;
+            checkCatForSub();
+            if(p.subCat) document.getElementById('pSubCat').value = p.subCat;
+            document.getElementById('adminTitle').innerText = "تعديل المنتج";
+            document.getElementById('mainAdminBtn').innerText = "تحديث البيانات";
+            document.getElementById('editNote').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function changeModalQty(v) { currentModalQty += v; if(currentModalQty < 1) currentModalQty = 1; document.getElementById('modalQty').innerText = currentModalQty; }
-        function changeQty(id, v) { const i = cart.find(x=>x.id===id); if(i){i.qty+=v; if(i.qty<1) cart=cart.filter(x=>x.id!==id); updateCartUI();} }
-        function openCart() { document.getElementById('cartModal').style.display = 'block'; }
-        function closeCart() { document.getElementById('cartModal').style.display = 'none'; document.body.style.overflow = 'auto'; }
-        function openCustomerForm() { if(cart.length===0) return alert("السلة فارغة!"); document.getElementById('customerFormModal').style.display = 'block'; }
-        function closeCustomerForm() { document.getElementById('customerFormModal').style.display = 'none'; }
-        function closeProductDetails() { document.getElementById('productDetailsModal').style.display = 'none'; document.body.style.overflow = 'auto'; }
+        async function deleteProduct(id) {
+            if(confirm("هل أنت متأكد من حذف المنتج نهائياً؟")) {
+                await client.from('products').delete().eq('id', id);
+                loadData();
+            }
+        }
 
         async function saveToCloud() {
-            const name = document.getElementById('pName').value;
-            const cat = document.getElementById('pCat').value;
-            const subCat = document.getElementById('pSubCat').value;
-            const data = { name, description: document.getElementById('pDesc').value, price: document.getElementById('pPrice').value, cat, subCat };
+            const id = document.getElementById('editId').value;
+            const data = {
+                name: document.getElementById('pName').value,
+                description: document.getElementById('pDesc').value,
+                price: document.getElementById('pPrice').value,
+                cat: document.getElementById('pCat').value,
+                subCat: document.getElementById('pSubCat').value
+            };
+            
             const files = document.getElementById('pImgs').files;
             if(files.length > 0) {
                 data.images = [];
@@ -331,55 +345,62 @@
                     data.images.push(b64);
                 }
             }
-            await client.from('products').insert([data]);
-            alert("تم حفظ ونشر البيانات بنجاح"); loadData(); closeAdmin();
+
+            if(id) {
+                await client.from('products').update(data).eq('id', id);
+                alert("تم التحديث");
+            } else {
+                await client.from('products').insert([data]);
+                alert("تم الحفظ");
+            }
+            closeAdmin(); loadData();
         }
 
+        function openProductDetails(id) {
+            const p = products.find(x => x.id == id); if(!p) return;
+            currentModalQty = 1; document.getElementById('modalQty').innerText = 1;
+            document.getElementById('modalName').innerText = p.name;
+            document.getElementById('modalPrice').innerText = p.price;
+            document.getElementById('modalDesc').innerText = p.description || "";
+            document.getElementById('modalCat').innerText = p.cat;
+            document.getElementById('modalImageSlider').innerHTML = (p.images || []).map(img => `<img src="${img}" class="${p.cat === 'كرتلات الألوان' ? 'no-save' : ''}">`).join('');
+            document.getElementById('brandSection').classList.toggle('hidden', !(p.cat === 'ألون كمبيوتر' || p.cat === 'كرتلات الألوان'));
+            document.querySelector('.action-bar').style.display = p.cat === 'كرتلات الألوان' ? 'none' : 'flex';
+            document.getElementById('addToCartBtn').onclick = () => addToCart(p, currentModalQty);
+            document.getElementById('productDetailsModal').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function addToCart(p, qty) { const exist = cart.find(i => i.id === p.id); if(exist) exist.qty += qty; else cart.push({...p, qty: qty}); updateCartUI(); closeProductDetails(); alert("تمت الإضافة"); }
+        function updateCartUI() { document.getElementById('cartCount').innerText = cart.reduce((a,b) => a + b.qty, 0); const container = document.getElementById('cartItems'); container.innerHTML = ""; let total = 0; cart.forEach(item => { total += (item.price * item.qty); container.innerHTML += `<div class="flex gap-4 bg-slate-800 p-3 rounded-2xl border border-slate-700"><img src="${item.images[0]}" class="w-16 h-16 object-cover rounded-xl"><div class="flex-1"><h4 class="font-bold text-white text-[11px] italic">${item.name}</h4><div class="flex items-center gap-3 mt-2 text-xs"><button onclick="changeQty('${item.id}', -1)" class="bg-slate-700 px-2 rounded">-</button><span>${item.qty}</span><button onclick="changeQty('${item.id}', 1)" class="bg-slate-700 px-2 rounded">+</button><span class="text-yellow-500 mr-auto">${item.price * item.qty}ج</span></div></div></div>`; }); document.getElementById('cartTotal').innerText = total + " ج.م"; }
+        function finalizeAndSend() { const n = document.getElementById('custName').value, ph = document.getElementById('custPhone').value, ad = document.getElementById('custAddress').value; if(!n || !ph || !ad) return alert("اكمل البيانات"); localStorage.setItem('customerInfo', JSON.stringify({name: n, phone: ph, address: ad})); let items = cart.map((i, idx) => `${idx+1}- ${i.name} [الكمية: ${i.qty}]`).join('\n'); let msg = `*طلب جديد*\n*العميل:* ${n}\n*الهاتف:* ${ph}\n*العنوان:* ${ad}\n*المنتجات:*\n${items}`; window.open(`https://wa.me/201029190615?text=${encodeURIComponent(msg)}`); cart = []; updateCartUI(); closeCustomerForm(); closeCart(); }
         function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); document.getElementById('sidebarOverlay').classList.toggle('active'); }
         function selectCat(c) { document.getElementById('currentCatTitle').innerText = c; render(c); }
         function handleSearch() { render('الكل', document.getElementById('searchInput').value); }
         function accessAdmin() { adminClicks++; if(adminClicks >= 5) { document.getElementById('adminPanel').classList.remove('hidden'); adminClicks = 0; } }
-        function closeAdmin() { document.getElementById('adminPanel').classList.add('hidden'); }
-
-        function checkCatForSub() {
-            const cat = document.getElementById('pCat').value;
-            const subBox = document.getElementById('pSubCat');
-            const found = categories.find(c => c.n === cat);
-            if(found && found.sub) {
-                subBox.classList.remove('hidden');
-                subBox.innerHTML = found.sub.map(s => `<option value="${s}">${s}</option>`).join('');
-            } else {
-                subBox.classList.add('hidden');
-                subBox.innerHTML = "";
-            }
+        function closeAdmin() { 
+            document.getElementById('adminPanel').classList.add('hidden'); 
+            document.getElementById('editId').value = "";
+            document.getElementById('pName').value = "";
+            document.getElementById('pDesc').value = "";
+            document.getElementById('pPrice').value = "";
+            document.getElementById('adminTitle').innerText = "إضافة منتج جديد";
+            document.getElementById('mainAdminBtn').innerText = "حفظ ونشر";
+            document.getElementById('editNote').classList.add('hidden');
         }
-
-        function buildSidebar() {
-            document.getElementById('fullNavList').innerHTML = categories.map((c, i) => {
-                let html = `<div><div class="flex items-center justify-between p-4 bg-slate-800/50 rounded-xl cursor-pointer hover:bg-yellow-500 transition-all shadow-inner group" onclick="${c.sub ? `toggleSub(${i})` : `selectCat('${c.n}'); toggleSidebar()`}">
-                    <div class="flex items-center gap-3"><i class="fas ${c.i} text-yellow-500 w-5"></i><span class="font-bold text-[13px] text-white italic">${c.n}</span></div>
-                    ${c.sub ? '<i class="fas fa-chevron-down text-[10px] text-gray-500"></i>' : ''}
-                </div>`;
-                if(c.sub) {
-                    html += `<div id="sub-${i}" class="sub-menu mr-4 border-r-2 border-yellow-500">
-                        ${c.sub.map(s => `<div class="p-3 text-xs text-gray-300 hover:text-yellow-500 font-bold" onclick="selectCat('${s}'); toggleSidebar()">${s}</div>`).join('')}
-                    </div>`;
-                }
-                html += `</div>`;
-                return html;
-            }).join('');
-        }
-
-        function toggleSub(i) {
-            const el = document.getElementById(`sub-${i}`);
-            const all = document.querySelectorAll('.sub-menu');
-            all.forEach(m => { if(m !== el) m.classList.remove('active'); });
-            el.classList.toggle('active');
-        }
+        function checkCatForSub() { const cat = document.getElementById('pCat').value; const subBox = document.getElementById('pSubCat'); const found = categories.find(c => c.n === cat); if(found && found.sub) { subBox.classList.remove('hidden'); subBox.innerHTML = found.sub.map(s => `<option value="${s}">${s}</option>`).join(''); } else subBox.classList.add('hidden'); }
+        function buildSidebar() { document.getElementById('fullNavList').innerHTML = categories.map((c, i) => `<div><div class="flex items-center justify-between p-4 bg-slate-800/50 rounded-xl cursor-pointer hover:bg-yellow-500 mb-1" onclick="${c.sub ? `toggleSub(${i})` : `selectCat('${c.n}'); toggleSidebar()`}"><div class="flex items-center gap-3"><i class="fas ${c.i} text-yellow-500 w-5"></i><span class="font-bold text-[13px] text-white italic">${c.n}</span></div>${c.sub ? '<i class="fas fa-chevron-down text-[10px]"></i>' : ''}</div>${c.sub ? `<div id="sub-${i}" class="sub-menu mr-4 border-r-2 border-yellow-500">${c.sub.map(s => `<div class="p-3 text-xs text-gray-300 font-bold" onclick="selectCat('${s}'); toggleSidebar()">${s}</div>`).join('')}</div>` : ''}</div>`).join(''); }
+        function toggleSub(i) { const el = document.getElementById(`sub-${i}`); document.querySelectorAll('.sub-menu').forEach(m => { if(m !== el) m.classList.remove('active'); }); el.classList.toggle('active'); }
+        function changeModalQty(v) { currentModalQty += v; if(currentModalQty < 1) currentModalQty = 1; document.getElementById('modalQty').innerText = currentModalQty; }
+        function changeQty(id, v) { const i = cart.find(x=>x.id===id); if(i){i.qty+=v; if(i.qty<1) cart=cart.filter(x=>x.id!==id); updateCartUI();} }
+        function openCart() { document.getElementById('cartModal').style.display = 'block'; }
+        function closeCart() { document.getElementById('cartModal').style.display = 'none'; document.body.style.overflow = 'auto'; }
+        function openCustomerForm() { document.getElementById('customerFormModal').style.display = 'block'; }
+        function closeCustomerForm() { document.getElementById('customerFormModal').style.display = 'none'; }
+        function closeProductDetails() { document.getElementById('productDetailsModal').style.display = 'none'; document.body.style.overflow = 'auto'; }
 
         document.getElementById('pCat').innerHTML = categories.map(c => `<option value="${c.n}">${c.n}</option>`).join('');
-        buildSidebar();
-        loadData();
+        buildSidebar(); loadData();
     </script>
 </body>
 </html>
